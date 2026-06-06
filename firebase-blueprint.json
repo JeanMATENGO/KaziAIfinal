@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Represents the user account, can be a Candidate, Company, or Admin",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique user ID" },
+        "email": { "type": "string", "description": "User email address" },
+        "displayName": { "type": "string", "description": "Full name or Company name" },
+        "photoUrl": { "type": "string", "description": "URL to profile photo or company logo" },
+        "role": { "type": "string", "enum": ["candidate", "company", "admin"], "description": "Role of the user in the app" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp of creation" },
+        "candidateProfile": {
+          "type": "object",
+          "description": "Detailed profile for candidates"
+        },
+        "companyProfile": {
+          "type": "object",
+          "description": "Detailed profile for companies"
+        },
+        "subscriptionPlan": { "type": "string", "enum": ["free", "standard", "premium"], "description": "Company subscription tier" },
+        "subscriptionApproved": { "type": "boolean", "description": "Has the admin approved this subscription tiers" },
+        "preferences": { "type": "object", "description": "User custom language, theme, font preferences" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "JobOffer": {
+      "title": "JobOffer",
+      "description": "A job opening published by a company",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique offer ID" },
+        "companyId": { "type": "string", "description": "UID of the publishing company" },
+        "companyName": { "type": "string", "description": "Name of the company" },
+        "companyLogo": { "type": "string", "description": "URL of the company logo" },
+        "title": { "type": "string", "description": "Job title" },
+        "description": { "type": "string", "description": "Detailed job description" },
+        "skills": { "type": "string", "description": "Comma separated or text of requested skills" },
+        "studyLevel": { "type": "string", "description": "Required academic degree" },
+        "experience": { "type": "string", "description": "Requested years or level of experience" },
+        "city": { "type": "string", "description": "City where the job is located" },
+        "country": { "type": "string", "description": "Country where the job is located" },
+        "salary": { "type": "string", "description": "Salary details" },
+        "spots": { "type": "integer", "description": "Number of job openings" },
+        "deadline": { "type": "string", "description": "Application deadline date" },
+        "isPremium": { "type": "boolean", "description": "Is this a premium paid posting" },
+        "isApproved": { "type": "boolean", "description": "Has the admin approved this free posting" },
+        "status": { "type": "string", "enum": ["active", "expired", "closed"], "description": "Current state" },
+        "quizEnabled": { "type": "boolean", "description": "Whether an AI-generated technical test is required" },
+        "passingScore": { "type": "integer", "description": "Required threshold for technical quiz" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "title", "status"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "A candidate's application for a job offer",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "offerId": { "type": "string" },
+        "offerTitle": { "type": "string" },
+        "companyId": { "type": "string" },
+        "candidateId": { "type": "string" },
+        "candidateName": { "type": "string" },
+        "candidatePhoto": { "type": "string" },
+        "candidateEmail": { "type": "string" },
+        "cvUrl": { "type": "string" },
+        "coverLetter": { "type": "string" },
+        "aiAnalysis": { "type": "object", "description": "Matching, strengths, weaknesses, suggestions" },
+        "quizQuestions": { "type": "array", "description": "10 custom technical multiple choices" },
+        "quizScore": { "type": "integer" },
+        "quizStatus": { "type": "string", "enum": ["not_started", "completed", "cheated"] },
+        "status": { "type": "string", "enum": ["pending", "quiz_pending", "selected", "rejected"] },
+        "interview": { "type": "object", "description": "Details for presential interview" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["offerId", "candidateId", "status"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Real-time in-app alerts for users",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles keyed by auth UID"
+    },
+    "/offers/{offerId}": {
+      "schema": "JobOffer",
+      "description": "Job postings"
+    },
+    "/applications/{applicationId}": {
+      "schema": "Application",
+      "description": "Applications submitted to jobs"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "User alerts"
+    }
+  }
+}

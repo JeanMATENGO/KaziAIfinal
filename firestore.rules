@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default catch-all deny rule
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == "jeanmatengo5@gmail.com" || 
+        request.auth.token.email == "cubakadavid705@gmail.com"
+      );
+    }
+
+    // Validation helpers
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Entity Specific Validators ---
+    function isValidUser(data) {
+      return data.uid == request.auth.uid
+        && data.email is string
+        && data.displayName is string
+        && data.role in ['candidate', 'company', 'admin'];
+    }
+
+    function isValidJobOffer(data) {
+      return data.companyId is string
+        && data.title is string
+        && data.title.size() <= 200
+        && data.status in ['active', 'expired', 'closed'];
+    }
+
+    function isValidApplication(data) {
+      return data.offerId is string
+        && data.candidateId is string
+        && data.status in ['pending', 'quiz_pending', 'selected', 'rejected'];
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string
+        && data.title is string
+        && data.title.size() <= 200;
+    }
+
+    // --- COLLECTION RULES ---
+
+    // USERS COLLECTION
+    match /users/{userId} {
+      allow read: if isSignedIn() || resource.data.role == 'company';
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if (isOwner(userId) && isValidUser(request.resource.data) && !request.resource.data.keys().hasAny(['role'])) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // JOB OFFERS COLLECTION
+    match /offers/{offerId} {
+      // Anyone can read offers (public job board)
+      allow read: if true;
+      
+      // Creating is allowed for signed-in users or public-anon guest offers (requiring approval)
+      allow create: if (
+        (isSignedIn() && isValidJobOffer(request.resource.data) && (request.resource.data.companyId == request.auth.uid || isAdmin()))
+        ||
+        (isValidJobOffer(request.resource.data) && request.resource.data.companyId == "public_anon" && request.resource.data.isApproved == false)
+      );
+      
+      // Updates can be done by owner company or admin
+      allow update: if isSignedIn() && (
+        (resource.data.companyId == request.auth.uid && isValidJobOffer(request.resource.data)) || isAdmin()
+      );
+      
+      // Deletes by owner or admin
+      allow delete: if isSignedIn() && (resource.data.companyId == request.auth.uid || isAdmin());
+    }
+
+    // APPLICATIONS COLLECTION
+    match /applications/{applicationId} {
+      // Candidates can read their own applications, companies can read applications to their offers, and admins can read everything
+      allow read: if isSignedIn() && (
+        resource.data.candidateId == request.auth.uid ||
+        resource.data.companyId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // Candidates can apply
+      allow create: if isSignedIn() && isValidApplication(request.resource.data) && (request.resource.data.candidateId == request.auth.uid || isAdmin());
+
+      // Candidate updates their quiz status / company selects / rejects candidate / admin override
+      allow update: if isSignedIn() && (
+        (resource.data.candidateId == request.auth.uid) ||
+        (resource.data.companyId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow delete: if isAdmin() || (resource.data.companyId == request.auth.uid);
+    }
+
+    // NOTIFICATIONS COLLECTION
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidNotification(request.resource.data);
+      allow update: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+  }
+}

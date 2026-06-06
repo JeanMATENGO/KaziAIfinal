@@ -1,0 +1,6 @@
+{
+  "name": "KaziAI",
+  "description": "Plateforme de recrutement intelligent multiplateforme alimentée par Gemini AI et Firebase (Auth, Firestore, Storage)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

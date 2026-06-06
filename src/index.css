@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans text-black selection:bg-black selection:text-white antialiased bg-[#FDFDFD];
+  }
+  
+  h1, h2, h3, h4 {
+    @apply font-display;
+  }
+}
